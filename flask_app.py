@@ -1,6 +1,7 @@
 import json
 import os
-from datetime import datetime
+import re
+from datetime import date, datetime
 
 from flask_mail import Mail, Message
 from flask import Flask, render_template, redirect, url_for, flash, abort, request, jsonify,send_from_directory, session
@@ -82,6 +83,8 @@ with app.app_context():
         start_date = db.Column(db.String(1000))
         end_date = db.Column(db.String(1000))
         where = db.Column(db.String(1000))
+        category = db.Column(db.Integer, index=True)
+        subcategory = db.Column(db.String(255))
 
     class User(UserMixin, db.Model):
         id = db.Column(db.Integer, primary_key=True)
@@ -187,9 +190,16 @@ with app.app_context():
         student = db.relationship('Register1', backref=db.backref('certificates', lazy=True))
 
 
+    from sqlalchemy import inspect, text
+
+    # The old course table has no category columns. Courses are re-imported
+    # from Excel, so it is safe to drop it once and recreate it.
+    _insp = inspect(db.engine)
+    if _insp.has_table('course') and 'category' not in [c['name'] for c in _insp.get_columns('course')]:
+        Course.__table__.drop(db.engine)
+
     db.create_all()
 
-    from sqlalchemy import inspect, text
     _cols = [c['name'] for c in inspect(db.engine).get_columns('register1')]
     with db.engine.begin() as conn:
         if 'email' not in _cols:
@@ -262,6 +272,7 @@ def set_sqlite_pragma(dbapi_connection, connection_record):
 def consulting():
     return render_template("consulting.html")
 
+@app.route("/2027_Training_Plan")
 @app.route("/2025_Training_Plan")
 def exel():
     return render_template("display_exel.html")
@@ -685,265 +696,104 @@ def apply():
 
 
 
+TRAINING_FILE = '2027-Training_Plan-info_mvtuae_com.xlsx'
+
+CATEGORIES = {
+    'EE': (1, 'Electrical Engineering, Power Systems & Energy Technologies'),
+    'ME': (2, 'Maintenance, Reliability & Asset Management'),
+    'IC': (3, 'Instrumentation, Control, Automation & Industrial Digitalization'),
+    'OG': (4, 'Petroleum Engineering, Oil & Gas Operations'),
+    'CM': (5, 'Cement Manufacturing'),
+    'IS': (6, 'Iron & Steel Manufacturing'),
+    'AL': (7, 'Aluminium Manufacturing'),
+    'WT': (8, 'Water & Waste Water Treatment'),
+    'HSE': (10, 'HSE, Sustainability & Risk Management'),
+    'S-CH': (11, 'Supply Chain, Procurement & Logistics'),
+    'HR': (14, 'Human Capital, Leadership & Organizational Development'),
+}
+MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun',
+          'jul', 'aug', 'sep', 'oct', 'nov', 'dec']
+
+
+def parse_date_range(value):
+    start, end = re.split(r'\s*[-\u2013]\s*', str(value).strip())
+    end_day, end_month, year = end.split()
+    start_parts = start.split()
+    start_month = start_parts[1] if len(start_parts) > 1 else end_month
+
+    def iso(day, month):
+        return date(int(year), MONTHS.index(month[:3].lower()) + 1, int(day)).isoformat()
+
+    return iso(start_parts[0], start_month), iso(end_day, end_month)
+
+
+def read_training_plan(path):
+    courses = []
+    found = set()
+    for sheet_name, df in pd.read_excel(path, sheet_name=None, header=None).items():
+        key = sheet_name.strip()
+        if key not in CATEGORIES:
+            raise ValueError(f"Unknown sheet: {sheet_name!r}")
+        found.add(key)
+        subcategory = None
+        header_seen = False
+        for index, row in df.iterrows():
+            cells = [str(v).strip() if pd.notna(v) else '' for v in row.tolist()[:6]]
+            if not header_seen:
+                header_seen = cells[0] == 'Training'
+                continue
+            if not cells[0]:
+                continue
+            if not any(cells[1:]):
+                subcategory = cells[0]
+                continue
+            title, duration, available, when, language, where = cells
+            try:
+                start_date, end_date = parse_date_range(when)
+            except ValueError:
+                raise ValueError(f"Bad date {when!r} in sheet {key}, row {index + 1}")
+            courses.append(Course(
+                training_program=title,
+                duration_days=duration.split()[0] if duration else '',
+                available=available, language=language, where=where,
+                start_date=start_date, end_date=end_date,
+                category=CATEGORIES[key][0], subcategory=subcategory))
+        if not header_seen:
+            raise ValueError(f"Header row not found in sheet {key}")
+    missing = set(CATEGORIES) - found
+    if missing:
+        raise ValueError(f"Missing sheets: {sorted(missing)}")
+    return courses
+
+
 @app.route('/ssss')
 def process_excel_sss():
-
     try:
-        # ------------------------------------------------------------------
-        # Resolve absolute path safely (same directory as this file)
-        # ------------------------------------------------------------------
-        BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-        file_name = '2026 -Training Plan - MVT.xlsx'
-        file_path = os.path.join(BASE_DIR, file_name)
-
-        # Debug logs (VERY IMPORTANT – do not remove until confirmed working)
-        app.logger.info(f"Current working directory: {os.getcwd()}")
-        app.logger.info(f"Base directory (__file__): {BASE_DIR}")
-        app.logger.info(f"Looking for Excel file at: {file_path}")
-        app.logger.info(f"Files in BASE_DIR: {os.listdir(BASE_DIR)}")
-
-        # ------------------------------------------------------------------
-        # Ensure file exists
-        # ------------------------------------------------------------------
-        if not os.path.exists(file_path):
-            return jsonify({
-                "error": "Excel file not found",
-                "expected_path": file_path,
-                "files_found": os.listdir(BASE_DIR)
-            }), 404
-
-        # ------------------------------------------------------------------
-        # Read Excel (all sheets)
-        # ------------------------------------------------------------------
-        excel_data = pd.read_excel(
-            file_path,
-            sheet_name=None,
-            skiprows=1
-        )
-
-        rows_added = 0
-
-        # ------------------------------------------------------------------
-        # Process sheets
-        # ------------------------------------------------------------------
-        for sheet_name, df in excel_data.items():
-            app.logger.info(f"Processing sheet: {sheet_name}")
-
-            if df.empty:
-                app.logger.warning(f"Sheet '{sheet_name}' is empty, skipping.")
-                continue
-
-            # Drop first column
-            df = df.iloc[:, 1:]
-
-            if df.shape[1] < 7:
-                app.logger.warning(
-                    f"Sheet '{sheet_name}' has insufficient columns, skipping."
-                )
-                continue
-
-            for index, row in df.iterrows():
-
-                # Skip empty rows
-                if row.isna().all():
-                    continue
-
-                # Required field
-                if pd.isna(row.iloc[0]):
-                    continue
-
-                training_program = str(row.iloc[0]).strip()
-                duration_days = str(row.iloc[1]).strip() if pd.notna(row.iloc[1]) else None
-                available = str(row.iloc[2]).strip() if pd.notna(row.iloc[2]) else None
-                language = str(row.iloc[3]).strip() if pd.notna(row.iloc[3]) else None
-
-                # Safe date parsing
-                try:
-                    start_date = (
-                        pd.to_datetime(row.iloc[4]).date()
-                        if pd.notna(row.iloc[4]) else None
-                    )
-                    end_date = (
-                        pd.to_datetime(row.iloc[5]).date()
-                        if pd.notna(row.iloc[5]) else None
-                    )
-                except Exception as e:
-                    app.logger.warning(
-                        f"Row {index} in sheet '{sheet_name}' skipped due to date error: {e}"
-                    )
-                    continue
-
-                where = str(row.iloc[6]).strip() if pd.notna(row.iloc[6]) else None
-
-                # Insert into DB
-                db.session.add(
-                    Course(
-                        training_program=training_program,
-                        duration_days=duration_days,
-                        available=available,
-                        language=language,
-                        start_date=start_date,
-                        end_date=end_date,
-                        where=where
-                    )
-                )
-
-                rows_added += 1
-
-        # ------------------------------------------------------------------
-        # Commit once
-        # ------------------------------------------------------------------
+        courses = read_training_plan(os.path.join(BASE_DIR, TRAINING_FILE))
+        Course.query.delete()
+        db.session.add_all(courses)
         db.session.commit()
-
-        return jsonify({
-            "message": "Excel imported successfully",
-            "rows_added": rows_added
-        }), 200
-
+        return jsonify({"message": "Excel imported successfully",
+                        "rows_added": len(courses)}), 200
     except Exception as e:
         db.session.rollback()
-        app.logger.error(f"Fatal error: {e}")
-        return jsonify({
-            "error": "Failed to process Excel file",
-            "details": str(e)
-        }), 500
+        app.logger.error(f"Excel import failed: {e}")
+        return jsonify({"error": "Failed to process Excel file",
+                        "details": str(e)}), 500
 
 
+@app.route("/2027_Training_Plan/<int:category>")
+def training_category(category):
+    names = {number: title for number, title in CATEGORIES.values()}
+    if category not in names:
+        abort(404)
+    courses = Course.query.filter_by(category=category).order_by(Course.id).all()
+    return render_template("display_exel.html", courses=courses, name=names[category])
 
-@app.route("/2025_Training_Plan/1")
-def training1():
-    courses=Course.query.all()
-    name="Electrical & Power Engineering & Renewable Energy"
-    cc=[]
-    for i in range(0,140):
-        cc.append(courses[i])
-    return render_template("display_exel.html",courses=cc,name=name)
 
-@app.route("/2025_Training_Plan/2")
-def training2():
-    courses=Course.query.all()
-    name="MECHANICAL ENGINEERING & MAINTENANCE"
-    cc=[]
-    for i in range(140,240):
-        cc.append(courses[i])
-    return render_template("display_exel.html",courses=cc,name=name)
-
-@app.route("/2025_Training_Plan/3")
-def training3():
-    courses=Course.query.all()
-    name="INSTRUMENTATION & CONTROL ENGINEERING"
-    cc=[]
-    for i in range(240,340):
-        cc.append(courses[i])
-    return render_template("display_exel.html",courses=cc,name=name)
-
-@app.route("/2025_Training_Plan/4")
-def training4():
-    courses=Course.query.all()
-    name="Oil & Gas (Drilling, Reservoir, Petroleum & Geology)"
-    cc=[]
-    for i in range(340,440):
-        cc.append(courses[i])
-    return render_template("display_exel.html",courses=cc,name=name)
-
-@app.route("/2025_Training_Plan/5")
-def training5():
-    courses=Course.query.all()
-    name="Cement Manufacturing"
-    cc=[]
-    for i in range(440,540):
-        cc.append(courses[i])
-    return render_template("display_exel.html",courses=cc,name=name)
-
-@app.route("/2025_Training_Plan/6")
-def training6():
-    courses=Course.query.all()
-    name="Iron and Steel Manufacturing"
-    cc=[]
-    for i in range(540,590):
-        cc.append(courses[i])
-    return render_template("display_exel.html",courses=cc,name=name)
-
-@app.route("/2025_Training_Plan/7")
-def training7():
-    courses=Course.query.all()
-    name="Aluminium Manufacturing"
-    cc=[]
-    for i in range(590,640):
-        cc.append(courses[i])
-    return render_template("display_exel.html",courses=cc,name=name)
-
-@app.route("/2025_Training_Plan/8")
-def training8():
-    courses=Course.query.all()
-    name="Water & Waste Water Treatment and Chemistry Engineering"
-    cc=[]
-    for i in range(640,840):
-        cc.append(courses[i])
-    return render_template("display_exel.html",courses=cc,name=name)
-
-@app.route("/2025_Training_Plan/9")
-def training9():
-    courses=Course.query.all()
-    name="Information Technology (IT)"
-    cc=[]
-    for i in range(840,940):
-        cc.append(courses[i])
-    return render_template("display_exel.html",courses=cc,name=name)
-
-@app.route("/2025_Training_Plan/10")
-def training10():
-    courses=Course.query.all()
-    name="Health & Safety Management"
-    cc=[]
-    for i in range(940,1040):
-        cc.append(courses[i])
-    return render_template("display_exel.html",courses=cc,name=name)
-
-@app.route("/2025_Training_Plan/11")
-def training11():
-    courses=Course.query.all()
-    name="Procurement & Supply Chain Management"
-    cc=[]
-    for i in range(1040,1140):
-        cc.append(courses[i])
-    return render_template("display_exel.html",courses=cc,name=name)
-
-@app.route("/2025_Training_Plan/12")
-def training12():
-    courses=Course.query.all()
-    name="Marine & Offshore Engineering"
-    cc=[]
-    for i in range(1140,1240):
-        cc.append(courses[i])
-    return render_template("display_exel.html",courses=cc,name=name)
-
-@app.route("/2025_Training_Plan/13")
-def training13():
-    courses=Course.query.all()
-    name="Project & Contract Management"
-    cc=[]
-    for i in range(1240,1340):
-        cc.append(courses[i])
-    return render_template("display_exel.html",courses=cc,name=name)
-
-@app.route("/2025_Training_Plan/14")
-def training14():
-    courses=Course.query.all()
-    name="HRM & Strategic Management C-Level Programs"
-    cc=[]
-    for i in range(1340,1440):
-        cc.append(courses[i])
-    return render_template("display_exel.html",courses=cc,name=name)
-
-@app.route("/2025_Training_Plan/15")
-def training15():
-    courses=Course.query.all()
-    name="Finance, Banking & Budgeting Management"
-    cc=[]
-    for i in range(1440,1540):
-        cc.append(courses[i])
-    return render_template("display_exel.html",courses=cc,name=name)
+@app.route("/2025_Training_Plan/<int:category>")
+def old_training_category(category):
+    return redirect(url_for('training_category', category=category))
 
 @app.route('/upcoming_events')
 def upcoming_events():

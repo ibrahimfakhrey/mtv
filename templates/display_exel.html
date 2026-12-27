@@ -750,21 +750,17 @@ body {
       <li class="dropdown">
         <a href="#" class="dropdown-toggle">Training Plan</a>
         <ul class="dropdown-menu">
-          <li><a href="/2025_Training_Plan/1">Electrical & Power Engineering & Renewable Energy</a></li>
-          <li><a href="/2025_Training_Plan/2">MECHANICAL ENGINEERING & MAINTENANCE</a></li>
-          <li><a href="/2025_Training_Plan/3">INSTRUMENTATION & CONTROL ENGINEERING</a></li>
-          <li><a href="/2025_Training_Plan/4">Oil & Gas (Drilling, Reservoir, Petroleum & Geology)</a></li>
-          <li><a href="/2025_Training_Plan/5">Cement Manufacturing</a></li>
-          <li><a href="/2025_Training_Plan/6">Iron and Steel Manufacturing</a></li>
-          <li><a href="/2025_Training_Plan/7">Aluminium Manufacturing</a></li>
-          <li><a href="/2025_Training_Plan/8">Water & Waste Water Treatment and Chemistry Engineering</a></li>
-          <li><a href="/2025_Training_Plan/9">Information Technology (IT)</a></li>
-          <li><a href="/2025_Training_Plan/10">Health & Safety Management</a></li>
-          <li><a href="/2025_Training_Plan/11">Procurement & Supply Chain Management</a></li>
-          <li><a href="/2025_Training_Plan/12">Marine & Offshore Engineering</a></li>
-          <li><a href="/2025_Training_Plan/13">Project & Contract Management</a></li>
-          <li><a href="/2025_Training_Plan/14">HRM & Strategic Management C-Level Programs</a></li>
-          <li><a href="/2025_Training_Plan/15">Finance, Banking & Budgeting Management</a></li>
+          <li><a href="/2027_Training_Plan/1">Electrical & Power Engineering & Renewable Energy</a></li>
+          <li><a href="/2027_Training_Plan/2">MECHANICAL ENGINEERING & MAINTENANCE</a></li>
+          <li><a href="/2027_Training_Plan/3">INSTRUMENTATION & CONTROL ENGINEERING</a></li>
+          <li><a href="/2027_Training_Plan/4">Oil & Gas (Drilling, Reservoir, Petroleum & Geology)</a></li>
+          <li><a href="/2027_Training_Plan/5">Cement Manufacturing</a></li>
+          <li><a href="/2027_Training_Plan/6">Iron and Steel Manufacturing</a></li>
+          <li><a href="/2027_Training_Plan/7">Aluminium Manufacturing</a></li>
+          <li><a href="/2027_Training_Plan/8">Water & Waste Water Treatment and Chemistry Engineering</a></li>
+          <li><a href="/2027_Training_Plan/10">Health & Safety Management</a></li>
+          <li><a href="/2027_Training_Plan/11">Procurement & Supply Chain Management</a></li>
+          <li><a href="/2027_Training_Plan/14">HRM & Strategic Management C-Level Programs</a></li>
         </ul>
       </li>
     </ul>
@@ -782,7 +778,7 @@ body {
   </div>
 
   <div class="table-container">
-    <!-- Desktop Table -->
+        <!-- Desktop Table -->
     <table class="desktop-table">
       <thead>
         <tr>
@@ -790,16 +786,23 @@ body {
           <th>Duration Days</th>
           <th>Available</th>
           <th>Language</th>
+          <th>Date</th>
+          <th>Location</th>
           <th>Register</th>
         </tr>
       </thead>
       <tbody>
         {% for c in courses %}
+        {% if loop.changed(c.subcategory) and c.subcategory %}
+        <tr><td colspan="7"><strong>{{ c.subcategory }}</strong></td></tr>
+        {% endif %}
         <tr>
           <td>{{ c.training_program }}</td>
           <td>{{ c.duration_days }}</td>
           <td>{{ c.available }}</td>
           <td>{{ c.language }}</td>
+          <td>{{ c.start_date }} to {{ c.end_date }}</td>
+          <td>{{ c.where }}</td>
           <td>
             <a href="/apply">
               <button type="button" class="register-btn">Register</button>
@@ -813,12 +816,17 @@ body {
     <!-- Mobile Cards -->
     <div class="card-container">
       {% for c in courses %}
+      {% if loop.changed(c.subcategory) and c.subcategory %}
+      <h3>{{ c.subcategory }}</h3>
+      {% endif %}
       <div class="card">
         <div class="card-title">{{ c.training_program }}</div>
         <div class="card-content">
           <p><label>Duration:</label> {{ c.duration_days }} days</p>
           <p><label>Available:</label> {{ c.available }}</p>
           <p><label>Language:</label> {{ c.language }}</p>
+          <p><label>Date:</label> {{ c.start_date }} to {{ c.end_date }}</p>
+          <p><label>Location:</label> {{ c.where }}</p>
         </div>
         <div class="card-action">
           <a href="/apply">
@@ -828,8 +836,6 @@ body {
       </div>
       {% endfor %}
     </div>
-  </div>
-</div>
 
 <!-- WhatsApp Float -->
 <a href="https://wa.me/971506525978" class="whatsapp_float" target="_blank">

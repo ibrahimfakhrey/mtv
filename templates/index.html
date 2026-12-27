@@ -1104,6 +1104,23 @@ body {
     margin-bottom: 2.5rem !important;
   }
 }
+
+/* 11 boxes: slightly larger, last row centred */
+.course_boxes { display: flex; flex-wrap: wrap; justify-content: center; }
+.course_boxes .course_box { flex: 0 0 calc((100% - 4.5rem) / 4); }
+.course_boxes .card1 { min-height: 180px; }
+.course_boxes .card1 .card-icon { font-size: 3rem; }
+.course_boxes .card1 .card-title { font-size: 0.95rem; }
+@media (max-width: 900px) {
+  .course_boxes .course_box { flex-basis: calc((100% - 2.5rem) / 3); }
+  .course_boxes .card1 { min-height: 155px; }
+}
+@media (max-width: 600px) {
+  .course_boxes .course_box { flex-basis: calc((100% - 0.85rem) / 2); }
+  .course_boxes .course_box:last-child:nth-child(odd) { grid-column: 1 / -1; justify-self: center; width: calc(50% - 0.425rem); }
+  .course_boxes .card1 { min-height: 140px !important; }
+  .course_boxes .card1 .card-title { font-size: 0.85rem; }
+}
 </style>
 {% include '_analytics.html' %}
 </head>
@@ -1137,21 +1154,17 @@ body {
       <li class="dropdown">
         <a href="#" class="dropdown-toggle">Training Plan</a>
         <ul class="dropdown-menu">
-          <li><a href="/2025_Training_Plan/1">Electrical & Power Engineering & Renewable Energy</a></li>
-          <li><a href="/2025_Training_Plan/2">MECHANICAL ENGINEERING & MAINTENANCE</a></li>
-          <li><a href="/2025_Training_Plan/3">INSTRUMENTATION & CONTROL ENGINEERING</a></li>
-          <li><a href="/2025_Training_Plan/4">Oil & Gas (Drilling, Reservoir, Petroleum & Geology)</a></li>
-          <li><a href="/2025_Training_Plan/5">Cement Manufacturing</a></li>
-          <li><a href="/2025_Training_Plan/6">Iron and Steel Manufacturing</a></li>
-          <li><a href="/2025_Training_Plan/7">Aluminium Manufacturing</a></li>
-          <li><a href="/2025_Training_Plan/8">Water & Waste Water Treatment and Chemistry Engineering</a></li>
-          <li><a href="/2025_Training_Plan/9">Information Technology (IT)</a></li>
-          <li><a href="/2025_Training_Plan/10">Health & Safety Management</a></li>
-          <li><a href="/2025_Training_Plan/11">Procurement & Supply Chain Management</a></li>
-          <li><a href="/2025_Training_Plan/12">Marine & Offshore Engineering</a></li>
-          <li><a href="/2025_Training_Plan/13">Project & Contract Management</a></li>
-          <li><a href="/2025_Training_Plan/14">HRM & Strategic Management C-Level Programs</a></li>
-          <li><a href="/2025_Training_Plan/15">Finance, Banking & Budgeting Management</a></li>
+          <li><a href="/2027_Training_Plan/1">Electrical & Power Engineering & Renewable Energy</a></li>
+          <li><a href="/2027_Training_Plan/2">MECHANICAL ENGINEERING & MAINTENANCE</a></li>
+          <li><a href="/2027_Training_Plan/3">INSTRUMENTATION & CONTROL ENGINEERING</a></li>
+          <li><a href="/2027_Training_Plan/4">Oil & Gas (Drilling, Reservoir, Petroleum & Geology)</a></li>
+          <li><a href="/2027_Training_Plan/5">Cement Manufacturing</a></li>
+          <li><a href="/2027_Training_Plan/6">Iron and Steel Manufacturing</a></li>
+          <li><a href="/2027_Training_Plan/7">Aluminium Manufacturing</a></li>
+          <li><a href="/2027_Training_Plan/8">Water & Waste Water Treatment and Chemistry Engineering</a></li>
+          <li><a href="/2027_Training_Plan/10">Health & Safety Management</a></li>
+          <li><a href="/2027_Training_Plan/11">Procurement & Supply Chain Management</a></li>
+          <li><a href="/2027_Training_Plan/14">HRM & Strategic Management C-Level Programs</a></li>
         </ul>
       </li>
     </ul>
@@ -1261,7 +1274,7 @@ body {
 
       <div class="course_boxes">
         <div class="course_box">
-          <div class="card1" onclick="window.location.href='/2025_Training_Plan/1'">
+          <div class="card1" onclick="window.location.href='/2027_Training_Plan/1'">
             <i class="fas fa-bolt card-icon"></i>
             <div class="card-body">
               <div class="card-title"><span>Electrical & Power Engineering</span></div>
@@ -1270,7 +1283,7 @@ body {
         </div>
 
         <div class="course_box">
-          <div class="card1" onclick="window.location.href='/2025_Training_Plan/2'">
+          <div class="card1" onclick="window.location.href='/2027_Training_Plan/2'">
             <i class="fas fa-cog card-icon"></i>
             <div class="card-body">
               <div class="card-title"><span>Mechanical Engineering</span></div>
@@ -1279,7 +1292,7 @@ body {
         </div>
 
         <div class="course_box">
-          <div class="card1" onclick="window.location.href='/2025_Training_Plan/3'">
+          <div class="card1" onclick="window.location.href='/2027_Training_Plan/3'">
             <i class="fas fa-microchip card-icon"></i>
             <div class="card-body">
               <div class="card-title"><span>Instrumentation & Control</span></div>
@@ -1288,7 +1301,7 @@ body {
         </div>
 
         <div class="course_box">
-          <div class="card1" onclick="window.location.href='/2025_Training_Plan/4'">
+          <div class="card1" onclick="window.location.href='/2027_Training_Plan/4'">
             <i class="fas fa-oil-can card-icon"></i>
             <div class="card-body">
               <div class="card-title"><span>Oil & Gas</span></div>
@@ -1297,7 +1310,7 @@ body {
         </div>
 
         <div class="course_box">
-          <div class="card1" onclick="window.location.href='/2025_Training_Plan/5'">
+          <div class="card1" onclick="window.location.href='/2027_Training_Plan/5'">
             <i class="fas fa-industry card-icon"></i>
             <div class="card-body">
               <div class="card-title"><span>Cement Manufacturing</span></div>
@@ -1306,7 +1319,7 @@ body {
         </div>
 
         <div class="course_box">
-          <div class="card1" onclick="window.location.href='/2025_Training_Plan/6'">
+          <div class="card1" onclick="window.location.href='/2027_Training_Plan/6'">
             <i class="fas fa-hammer card-icon"></i>
             <div class="card-body">
               <div class="card-title"><span>Iron & Steel Manufacturing</span></div>
@@ -1315,7 +1328,7 @@ body {
         </div>
 
         <div class="course_box">
-          <div class="card1" onclick="window.location.href='/2025_Training_Plan/7'">
+          <div class="card1" onclick="window.location.href='/2027_Training_Plan/7'">
             <i class="fas fa-cube card-icon"></i>
             <div class="card-body">
               <div class="card-title"><span>Aluminium Manufacturing</span></div>
@@ -1324,7 +1337,7 @@ body {
         </div>
 
         <div class="course_box">
-          <div class="card1" onclick="window.location.href='/2025_Training_Plan/8'">
+          <div class="card1" onclick="window.location.href='/2027_Training_Plan/8'">
             <i class="fas fa-tint card-icon"></i>
             <div class="card-body">
               <div class="card-title"><span>Water Treatment</span></div>
@@ -1332,17 +1345,9 @@ body {
           </div>
         </div>
 
-        <div class="course_box">
-          <div class="card1" onclick="window.location.href='/2025_Training_Plan/9'">
-            <i class="fas fa-laptop-code card-icon"></i>
-            <div class="card-body">
-              <div class="card-title"><span>Information Technology</span></div>
-            </div>
-          </div>
-        </div>
 
         <div class="course_box">
-          <div class="card1" onclick="window.location.href='/2025_Training_Plan/10'">
+          <div class="card1" onclick="window.location.href='/2027_Training_Plan/10'">
             <i class="fas fa-hard-hat card-icon"></i>
             <div class="card-body">
               <div class="card-title"><span>Health & Safety</span></div>
@@ -1351,7 +1356,7 @@ body {
         </div>
 
         <div class="course_box">
-          <div class="card1" onclick="window.location.href='/2025_Training_Plan/11'">
+          <div class="card1" onclick="window.location.href='/2027_Training_Plan/11'">
             <i class="fas fa-truck card-icon"></i>
             <div class="card-body">
               <div class="card-title"><span>Supply Chain</span></div>
@@ -1359,26 +1364,10 @@ body {
           </div>
         </div>
 
-        <div class="course_box">
-          <div class="card1" onclick="window.location.href='/2025_Training_Plan/12'">
-            <i class="fas fa-ship card-icon"></i>
-            <div class="card-body">
-              <div class="card-title"><span>Marine & Offshore</span></div>
-            </div>
-          </div>
-        </div>
+
 
         <div class="course_box">
-          <div class="card1" onclick="window.location.href='/2025_Training_Plan/13'">
-            <i class="fas fa-tasks card-icon"></i>
-            <div class="card-body">
-              <div class="card-title"><span>Project Management</span></div>
-            </div>
-          </div>
-        </div>
-
-        <div class="course_box">
-          <div class="card1" onclick="window.location.href='/2025_Training_Plan/14'">
+          <div class="card1" onclick="window.location.href='/2027_Training_Plan/14'">
             <i class="fas fa-users card-icon"></i>
             <div class="card-body">
               <div class="card-title"><span>HRM & Strategic</span></div>
@@ -1386,14 +1375,6 @@ body {
           </div>
         </div>
 
-        <div class="course_box">
-          <div class="card1" onclick="window.location.href='/2025_Training_Plan/15'">
-            <i class="fas fa-dollar-sign card-icon"></i>
-            <div class="card-body">
-              <div class="card-title"><span>Finance & Banking</span></div>
-            </div>
-          </div>
-        </div>
       </div>
     </div>		
   </div>
